@@ -40,4 +40,67 @@ Search-R1 训练脚本 (train.py)
 
 ------
 
-## 1.2
+## 1.2 训练源码分析
+
+### 1.2.1 总体架构：GRPO 风格的 Agent 训练
+
+- 传统的 RLHF (如 PPO) 需要一个独立的 Critic 模型来估计价值，计算成本高。而本脚本采用的是 GRPO (Group Relative Policy Optimization) 思想：
+1. 对于同一个问题，采样 group_size（例如 8 条）不同的回答轨迹（Trajectory）。
+2. 计算这 8 条轨迹的 Reward（奖励），然后计算组内相对 Advantage（优势）。
+3. 如果某条轨迹的 Reward 高于组内平均，它的 Advantage 为正，模型会被鼓励生成类似序列；反之则被惩罚。
+
+- 整个过程不需要 Critic 模型，大幅节省显存。
+
+### 1.2.2 核心模块拆解
+
+#### 模块 A：交互与采样 (rollout_batch)
+
+- 模型不是直接生成最终答案，而是生成包含 `<tool_call>` 的中间步骤。脚本会拦截这些调用，通过 `search_client` 获取真实搜索结果，再将结果作为 `observation` 喂回模型，形成多轮交替的 `Trajectory`（轨迹）。
+
+#### 模块 B：数据对齐 (build_datum)
+
+- 这是源码中最精妙的部分。大语言模型的训练是“预测下一个 token”。该函数将多轮的 [Observation, Completion, Observation, Completion] 展平为一个长序列，并右移一位作为 Target。同时，它巧妙地为 Observation（环境/工具返回的内容）分配 advantage = 0.0（因为模型不需要为环境的输出负责），只为 Completion（模型生成的部分）分配计算好的组内 Advantage。
+
+#### 模块 C：训练与优化 (forward_backward & optim_step)
+
+- 使用 PyTRIO 框架提供的接口，将构建好的 Datum 送入模型。框架内部会自动处理 Importance Sampling（重要性采样）损失计算，并执行 Adam 优化器步进。
+
+#### 模块 D：工程与监控 (SwanLab & Checkpoint)
+- 记录详细的指标（如工具调用成功率、平均 Reward、耗时），并定期保存两套文件：state（包含优化器状态，用于断点续训）和 weights（仅包含模型权重，用于后续推理采样）。
+
+![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/44b7c03ae83a0167cbba01a2185ab56791f62d7f/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_1.png)
+
+-----
+
+## 1.3 评测 Base Model
+
+### 1.3.1 执行的命令
+
+```
+uv run python experiments/search-r1/eval.py \
+    --batch-size 16 \                      # 每次并发处理 16 个问题，加速评测
+    --base-model Qwen/Qwen3.5-4B \         # 使用未经 RL 微调的原始基座模型
+    --search-backend deepseek \            # 使用 DeepSeek 官方搜索 API 作为外部工具
+    --search-count 3 \                     # 每次搜索请求返回 Top 3 个网页片段
+    --search-concurrency 16 \              # 允许最多 16 个并发搜索请求（与 batch-size 匹配）
+    --search-timeout 60 \                  # 单次搜索超时时间设为 60 秒
+    --output experiments/.../eval_results_base_deepseek_api.jsonl # 保存详细预测结果的文件路径
+```
+![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/44b7c03ae83a0167cbba01a2185ab56791f62d7f/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_2.png)
+
+------
+
+## 1.4 评测 RL后的Model
+
+### 1.4.1 执行的命令
+
+```
+uv run python experiments/search-r1/eval.py \
+    --batch-size 16 \
+    --model-path 'trio://run_3uekfc9ulcwd/sampler_weights/search-r1-qwen35-4b-deepseek-final-weights' \  # 👈 核心变化：使用了 RL 训练后的最终权重
+    --search-backend deepseek \
+    # ... 其他参数与 baseline 评测保持一致，确保公平对比
+```
+
+
+![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/44b7c03ae83a0167cbba01a2185ab56791f62d7f/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_1.png)
