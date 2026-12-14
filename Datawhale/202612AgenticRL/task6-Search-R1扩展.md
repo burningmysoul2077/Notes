@@ -92,15 +92,30 @@ uv run python experiments/search-r1/eval.py \
 
 ## 1.4 评测 RL后的Model
 
+> 核心目的：验证经过 GRPO 强化学习微调后，模型在 Agent 搜索问答任务上的能力是否超越了未训练的基座模型（Baseline）。
+
 ### 1.4.1 执行的命令
 
 ```
 uv run python experiments/search-r1/eval.py \
     --batch-size 16 \
-    --model-path 'trio://run_3uekfc9ulcwd/sampler_weights/search-r1-qwen35-4b-deepseek-final-weights' \  # 👈 核心变化：使用了 RL 训练后的最终权重
+    --model-path 'trio://run_3uekfc9ulcwd/sampler_weights/search-r1-qwen35-4b-deepseek-final-weights' \  # 核心变化：使用了 RL 训练后的最终权重
     --search-backend deepseek \
     # ... 其他参数与 baseline 评测保持一致，确保公平对比
 ```
 
 
 ![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/44b7c03ae83a0167cbba01a2185ab56791f62d7f/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_1.png)
+
+
+### 1.4.2 发现了什么
+
+
+### 1.4.3 得出什么结论
+
+1. RL 成功激活了“检索增强”能力：
+- Base 模型虽然也会调用搜索，但它往往“视而不见”或无法将搜索结果与问题对齐（导致 EM 只有 32.8%）。RL 训练通过 Reward 信号（答对给正反馈，答错给负反馈），强行让模型学会了 “阅读搜索结果 -> 提取关键信息 -> 生成正确答案” 的完整链路。
+2. 没有陷入“过度思考/过度搜索”的陷阱：
+- 在一些失败的 RL 训练中，模型会发现“只要我不断调用搜索，总有一次能蒙对”，导致 search_calls 飙升到 4 或 5，不仅浪费 API 成本，还会增加延迟。而你的模型 search_calls 稳定在 1.8 左右，说明它学会了精准检索，只在必要时搜索，这是非常高质量的策略收敛表现。
+3. 格式约束被内化：
+- format/rate 达到 94.2%，说明在训练过程中，格式错误的惩罚（Advantage 为负）起到了很好的作用。模型现在已经将“必须按特定格式输出”内化为生成策略的一部分。
