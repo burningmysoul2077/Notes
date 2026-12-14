@@ -68,7 +68,7 @@ Search-R1 训练脚本 (train.py)
 #### 模块 D：工程与监控 (SwanLab & Checkpoint)
 - 记录详细的指标（如工具调用成功率、平均 Reward、耗时），并定期保存两套文件：state（包含优化器状态，用于断点续训）和 weights（仅包含模型权重，用于后续推理采样）。
 
-![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/44b7c03ae83a0167cbba01a2185ab56791f62d7f/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_1.png)
+![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/refs/heads/main/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_1.png)
 
 -----
 
@@ -86,7 +86,7 @@ uv run python experiments/search-r1/eval.py \
     --search-timeout 60 \                  # 单次搜索超时时间设为 60 秒
     --output experiments/.../eval_results_base_deepseek_api.jsonl # 保存详细预测结果的文件路径
 ```
-![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/44b7c03ae83a0167cbba01a2185ab56791f62d7f/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_2.png)
+![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/refs/heads/main/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_2.png)
 
 ------
 
@@ -105,7 +105,7 @@ uv run python experiments/search-r1/eval.py \
 ```
 
 
-![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/44b7c03ae83a0167cbba01a2185ab56791f62d7f/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_1.png)
+![imagetext](https://raw.githubusercontent.com/burningmysoul2077/Notes/refs/heads/main/ScreenShots/Datawhale%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/20261214-agentic-rl-task6_1.png)
 
 
 ### 1.4.2 发现了什么
